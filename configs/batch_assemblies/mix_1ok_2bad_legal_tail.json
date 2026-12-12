@@ -1,0 +1,13 @@
+{
+  "schema": "waycache.batch_assembly/v1",
+  "assembly_id": "mix_1ok_2bad_legal_tail",
+  "title": "一份合法掺两份非法·合法伽马居尾",
+  "kind": "mix_1_legal_2_illegal",
+  "position_of_legal": "tail",
+  "note": "头部与中部各放一份不同非法参数坏份（三路越界、延迟越界），唯一合法伽马排在最尾部。",
+  "slots": [
+    {"slot": 0, "job": "job_bad_ways.cfg", "role": "illegal"},
+    {"slot": 1, "job": "job_bad_timing.cfg", "role": "illegal"},
+    {"slot": 2, "job": "job_gamma.cfg", "role": "legal"}
+  ]
+}

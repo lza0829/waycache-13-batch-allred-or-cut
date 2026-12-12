@@ -1,0 +1,13 @@
+{
+  "schema": "waycache.batch_assembly/v1",
+  "assembly_id": "mix_2ok_1bad_mid",
+  "title": "两份合法掺一份非法·坏份排在正中间",
+  "kind": "mix_2_legal_1_illegal",
+  "position_of_bad": "middle",
+  "note": "同一组分合法/非法作业，仅把三路越界坏份移到第 1 槽正中间，用于排位无关性裁决。",
+  "slots": [
+    {"slot": 0, "job": "job_alpha.cfg", "role": "legal"},
+    {"slot": 1, "job": "job_bad_ways.cfg", "role": "illegal"},
+    {"slot": 2, "job": "job_beta.cfg", "role": "legal"}
+  ]
+}

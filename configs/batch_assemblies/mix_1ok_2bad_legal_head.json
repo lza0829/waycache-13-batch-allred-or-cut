@@ -1,0 +1,13 @@
+{
+  "schema": "waycache.batch_assembly/v1",
+  "assembly_id": "mix_1ok_2bad_legal_head",
+  "title": "一份合法掺两份非法·合法伽马居首",
+  "kind": "mix_1_legal_2_illegal",
+  "position_of_legal": "head",
+  "note": "唯一合法伽马排在最头部，两份非法坏份依次居中、居尾，覆盖非法份占据中尾部的排位组合。",
+  "slots": [
+    {"slot": 0, "job": "job_gamma.cfg", "role": "legal"},
+    {"slot": 1, "job": "job_bad_repl.cfg", "role": "illegal"},
+    {"slot": 2, "job": "job_bad_timing.cfg", "role": "illegal"}
+  ]
+}

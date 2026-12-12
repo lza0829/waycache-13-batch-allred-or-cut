@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from harness import log_parser, runner, synth_report
+import json
+
+from harness import batch_hooks, batch_jobs, batch_rules, log_parser, runner, synth_report
 
 
 def _ensure_log(script_name: str, log_name: str, force_run: bool = False) -> tuple[bool, str]:
@@ -343,6 +345,7 @@ def dual_view(force_run: bool = False) -> dict:
     for idx, e in enumerate(b_events, 1):
         rows.append(["通道乙", str(idx), log_parser.OP_LABELS.get(e.get("op", ""), e.get("op", "")), e.get("addr", ""), "命中" if e.get("hit") == "1" else "缺失", e.get("rdata", "")])
 
+    bypass_snap = batch_hooks.read_dual_bypass_name_set()
     return {
         "title": "双核隔墙",
         "subtitle": "双通道并行访问相同组号与地址，校验标记、数据载荷与写回计数完全隔离",
@@ -352,11 +355,16 @@ def dual_view(force_run: bool = False) -> dict:
             {"label": "通道甲缺失/写回", "value": f"{summary.get('a_miss', '0')} / {summary.get('a_wb', '0')}", "tone": "accent"},
             {"label": "通道乙缺失/写回", "value": f"{summary.get('b_miss', '0')} / {summary.get('b_wb', '0')}", "tone": "ok"},
             {"label": "偏差计数", "value": summary.get("errors", "0"), "tone": "ok" if summary.get("errors", "0") == "0" else "bad"},
+            {"label": "旁路名集合", "value": "、".join(bypass_snap.get("bypass_name_set", [])) or "—", "tone": "accent"},
         ],
         "highlights": [
             "通道甲与通道乙同时向组四地址 0x0010 写入不同数据，各自独立维护标记与脏位。",
             "通道甲随后连续写入同组新标记触发三路冲突写回，通道乙再次读出 0x0010 依旧直接命中且写回计数为零。",
+            "隔墙页旁路名集合读数来自邻核独立会话旁听钩，须经双线程并发取样确认维持原貌、不受成批合装波及。",
         ],
+        "bypass_name_set": list(bypass_snap.get("bypass_name_set", [])),
+        "bypass_signature": bypass_snap.get("signature", ""),
+        "bypass_source_session": bypass_snap.get("source_session", "neighbor_core"),
         "table": {
             "headers": ["通道", "步序", "操作", "字地址", "结果", "读出字"],
             "rows": rows,
@@ -496,3 +504,103 @@ def verdict_view(force_run: bool = False) -> dict:
             "rows": rows,
         },
     }
+
+
+# ---------------------------------------------------------------------------
+# 成批轨检 · 三份微架构配置作业合装裁决（连坐清空 / 只剔坏份）
+# ---------------------------------------------------------------------------
+
+def batch_policies_view() -> dict:
+    rid, source = batch_rules.resolve_rule()
+    return {
+        "active_rule": rid,
+        "active_label": batch_rules.RULE_LABELS[rid],
+        "rule_source": source,
+        "policies": batch_rules.list_policies(),
+    }
+
+
+def batch_switch_rule_view(rule: str) -> dict:
+    info = batch_rules.persist_rule(rule)
+    return {**info, "ok": True, **batch_policies_view()}
+
+
+def batch_assemblies_view() -> dict:
+    assemblies = []
+    for a in batch_jobs.list_assemblies():
+        assemblies.append({
+            "assembly_id": a.get("assembly_id"),
+            "title": a.get("title"),
+            "kind": a.get("kind"),
+            "position_of_bad": a.get("position_of_bad", ""),
+            "note": a.get("note", ""),
+            "slots": [
+                {"slot": s.get("slot", i), "job": s.get("job"), "role": s.get("role", "")}
+                for i, s in enumerate(a.get("slots", []))
+            ],
+        })
+    return {"assemblies": assemblies}
+
+
+def batch_ledger_view(assembly_id: str | None = None, rule: str | None = None) -> dict:
+    rid, _ = batch_rules.resolve_rule(rule)
+    aid = assembly_id or "mix_2ok_1bad_mid"
+    assembly = batch_jobs.load_assembly(aid)
+    ledger = batch_rules.assembly_bypass_hook(assembly, rid)
+    policies = batch_rules.list_policies()
+    return {"ledger": ledger, "policies": policies,
+            "active_rule": rid, "active_label": batch_rules.RULE_LABELS[rid]}
+
+
+def batch_matrix_view(rule: str | None = None) -> dict:
+    return batch_rules.run_matrix(rule, script_id="harness.views")
+
+
+def batch_acceptance_view() -> dict:
+    path = runner.RUNS_DIR / "batch_acceptance_report.json"
+    if not path.exists():
+        return {"available": False, "message": "尚未运行 scripts/run_batch_acceptance.sh"}
+    report = json.loads(path.read_text(encoding="utf-8"))
+    return {
+        "available": True,
+        "pass": bool(report.get("pass")),
+        "started_at": report.get("started_at"),
+        "finished_at": report.get("finished_at"),
+        "initial_rule": report.get("initial_rule"),
+        "sample_counts": report.get("sample_counts"),
+        "rule_flip": report.get("rule_flip"),
+        "position_invariance": report.get("position_invariance"),
+        "cold_start_switch": {
+            "opposite": (report.get("cold_start_switch") or {}).get("opposite"),
+            "ok": (report.get("cold_start_switch") or {}).get("ok"),
+        },
+        "cross_compare": report.get("cross_compare"),
+        "hardware_gates": report.get("hardware_gates"),
+        "neighbor_isolation": {
+            "report_pass": (report.get("neighbor_isolation") or {}).get("report_pass"),
+            "checks": (report.get("neighbor_isolation") or {}).get("checks"),
+        },
+        "failures": report.get("failures", []),
+    }
+
+
+def neighbor_bypass_view() -> dict:
+    return {
+        "listen": batch_hooks.neighbor_listen_hook(),
+        "bypass": batch_hooks.read_dual_bypass_name_set(),
+        "fingerprint": batch_hooks.neighbor_artifacts_fingerprint(),
+        "hit_summary": (batch_hooks.read_neighbor_hit_records() or {}).get("summary", {}),
+    }
+
+
+def neighbor_sample_view(rounds: int = 120, threads: int = 2) -> dict:
+    rounds = max(1, min(int(rounds), 500))
+    threads = max(1, min(int(threads), 4))
+    return batch_hooks.concurrent_bypass_sampling(rounds=rounds, threads=threads)
+
+
+def neighbor_report_view() -> dict:
+    path = runner.RUNS_DIR / "neighbor_isolation_report.json"
+    if not path.exists():
+        return {"available": False}
+    return json.loads(path.read_text(encoding="utf-8"))

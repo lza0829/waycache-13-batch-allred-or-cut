@@ -13,10 +13,11 @@ COPY rtl /app/rtl
 COPY tb /app/tb
 COPY scripts /app/scripts
 COPY harness /app/harness
+COPY policies /app/policies
 COPY data/scenarios /app/data/scenarios
 COPY configs /app/configs
 COPY backend/app /app/app
-RUN mkdir -p /app/data/runs && chmod +x /app/scripts/*.sh
+RUN mkdir -p /app/data/runs /app/data/runs/batch_state && chmod +x /app/scripts/*.sh
 
 ENV PYTHONPATH=/app
 EXPOSE 13500

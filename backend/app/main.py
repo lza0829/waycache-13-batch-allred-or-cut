@@ -6,15 +6,26 @@ from typing import Any
 
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from harness import views
 
-app = FastAPI(title="路存 · 二路组相联片上缓存观测服务", version="1.0.0")
+app = FastAPI(title="路存 · 二路组相联片上缓存观测服务", version="1.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
+)
+
+_PASSTHROUGH_KEYS = (
+    "query_addr",
+    "table",
+    "secondary_table",
+    "wave_tracks",
+    "bypass_name_set",
+    "bypass_signature",
+    "bypass_source_session",
 )
 
 
@@ -32,15 +43,19 @@ def _sanitize(payload: dict[str, Any]) -> dict[str, Any]:
         "metrics": list(payload.get("metrics") or []),
         "highlights": clean_highlights,
     }
-    if payload.get("query_addr"):
-        out["query_addr"] = str(payload["query_addr"])
-    if payload.get("table") is not None:
-        out["table"] = payload["table"]
-    if payload.get("secondary_table") is not None:
-        out["secondary_table"] = payload["secondary_table"]
-    if payload.get("wave_tracks") is not None:
-        out["wave_tracks"] = payload["wave_tracks"]
+    for key in _PASSTHROUGH_KEYS:
+        if payload.get(key) is not None:
+            out[key] = payload[key]
     return out
+
+
+class RuleSwitchBody(BaseModel):
+    rule: str
+
+
+class LedgerBody(BaseModel):
+    assembly: str | None = None
+    rule: str | None = None
 
 
 @app.get("/api/health")
@@ -156,3 +171,77 @@ def api_verdict_get():
 @app.post("/api/verdict")
 def api_verdict_run():
     return _sanitize(views.verdict_view(force_run=True))
+
+
+# ---------------------------------------------------------------------------
+# 成批轨检：三份微架构配置作业合装的规则裁决（连坐清空 / 只剔坏份）
+# ---------------------------------------------------------------------------
+
+@app.get("/api/batch/policies")
+def api_batch_policies():
+    return views.batch_policies_view()
+
+
+@app.post("/api/batch/rule")
+def api_batch_rule_switch(body: RuleSwitchBody):
+    try:
+        return views.batch_switch_rule_view(body.rule)
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+
+
+@app.get("/api/batch/assemblies")
+def api_batch_assemblies():
+    return views.batch_assemblies_view()
+
+
+@app.get("/api/batch/ledger")
+def api_batch_ledger(
+    assembly: str = Query(default="mix_2ok_1bad_mid"),
+    rule: str | None = Query(default=None),
+):
+    try:
+        return views.batch_ledger_view(assembly_id=assembly, rule=rule)
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+
+
+@app.post("/api/batch/ledger")
+def api_batch_ledger_run(body: LedgerBody):
+    try:
+        return views.batch_ledger_view(assembly_id=body.assembly, rule=body.rule)
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+
+
+@app.get("/api/batch/matrix")
+def api_batch_matrix(rule: str | None = Query(default=None)):
+    try:
+        return views.batch_matrix_view(rule=rule)
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+
+
+@app.get("/api/batch/acceptance")
+def api_batch_acceptance():
+    return views.batch_acceptance_view()
+
+
+# ---------------------------------------------------------------------------
+# 邻核独立会话 / 双核隔墙旁路名集合并发取样
+# ---------------------------------------------------------------------------
+
+@app.get("/api/neighbor/bypass")
+def api_neighbor_bypass():
+    return views.neighbor_bypass_view()
+
+
+@app.get("/api/neighbor/sample")
+def api_neighbor_sample(rounds: int = Query(default=120, ge=1, le=500),
+                       threads: int = Query(default=2, ge=1, le=4)):
+    return views.neighbor_sample_view(rounds=rounds, threads=threads)
+
+
+@app.get("/api/neighbor/report")
+def api_neighbor_report():
+    return views.neighbor_report_view()

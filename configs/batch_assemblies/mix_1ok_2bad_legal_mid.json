@@ -1,0 +1,13 @@
+{
+  "schema": "waycache.batch_assembly/v1",
+  "assembly_id": "mix_1ok_2bad_legal_mid",
+  "title": "一份合法掺两份非法·合法伽马居中",
+  "kind": "mix_1_legal_2_illegal",
+  "position_of_legal": "middle",
+  "note": "两份非法坏份分列首尾，唯一合法伽马排在正中间，验证坏份排位不挤掉好作业。",
+  "slots": [
+    {"slot": 0, "job": "job_bad_ways.cfg", "role": "illegal"},
+    {"slot": 1, "job": "job_gamma.cfg", "role": "legal"},
+    {"slot": 2, "job": "job_bad_timing.cfg", "role": "illegal"}
+  ]
+}

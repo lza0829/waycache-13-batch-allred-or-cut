@@ -1,0 +1,10 @@
+{
+  "schema": "waycache.batch_assembly/v1",
+  "assembly_id": "single_legal_alpha",
+  "title": "纯单份独立对照·阿尔法合法作业",
+  "kind": "single_control",
+  "note": "邻核/单槽独立会话对照：仅装入一份合法作业，原有单份轨检通过规矩保持不变。",
+  "slots": [
+    {"slot": 0, "job": "job_alpha.cfg", "role": "legal"}
+  ]
+}

@@ -13,6 +13,7 @@ services:
       - ./tb:/app/tb
       - ./scripts:/app/scripts
       - ./harness:/app/harness
+      - ./policies:/app/policies
       - ./data/scenarios:/app/data/scenarios
       - ./configs:/app/configs
 

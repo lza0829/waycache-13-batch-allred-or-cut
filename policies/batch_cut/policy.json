@@ -1,0 +1,11 @@
+{
+  "policy_id": "batch_cut",
+  "name": "只剔坏份",
+  "rule": "cut_bad_only",
+  "version": "1.0.0",
+  "trigger": "remove_each_illegal_or_failed_job_by_name",
+  "qualified_set": "all_standalone_qualified_names_in_load_order",
+  "golden_roster": "ruled_qualified_set_only",
+  "position_sensitive": false,
+  "description": "仅把非法配置（或轨检未过）那一份作业的名称剔出合格集合，其余自身单份轨检合格亮绿的作业名按装入顺序照常保留；集合内容与坏份在头部、中间还是尾部无关。黄金主存对读名册必须同留下来的合格名单逐份吻合。"
+}

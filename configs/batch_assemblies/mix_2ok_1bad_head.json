@@ -1,0 +1,13 @@
+{
+  "schema": "waycache.batch_assembly/v1",
+  "assembly_id": "mix_2ok_1bad_head",
+  "title": "两份合法掺一份非法·坏份排在最头部",
+  "kind": "mix_2_legal_1_illegal",
+  "position_of_bad": "head",
+  "note": "装入名单第 0 槽为三路越界坏份，阿尔法、贝塔两份合法作业依次居后。",
+  "slots": [
+    {"slot": 0, "job": "job_bad_ways.cfg", "role": "illegal"},
+    {"slot": 1, "job": "job_alpha.cfg", "role": "legal"},
+    {"slot": 2, "job": "job_beta.cfg", "role": "legal"}
+  ]
+}

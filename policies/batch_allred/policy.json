@@ -1,0 +1,12 @@
+{
+  "policy_id": "batch_allred",
+  "name": "连坐清空",
+  "rule": "allred_clear",
+  "version": "1.0.0",
+  "trigger": "assembly_contains_any_illegal_or_failed_job",
+  "qualified_set_on_trigger": "empty",
+  "qualified_set_when_all_legal": "all_standalone_qualified_names_in_load_order",
+  "golden_roster": "ruled_qualified_set_only",
+  "position_sensitive": false,
+  "description": "一次性合装的三份配置作业中只要混入一份非法配置（或任一作业轨检未过），整张合格作业名集合即抽成空表；其余作业即使单独执行轨检能够亮绿，也不得在本批集合内留名。黄金主存对读名册必须与空集合一致，不得替集合外任何作业冒名报过。"
+}
